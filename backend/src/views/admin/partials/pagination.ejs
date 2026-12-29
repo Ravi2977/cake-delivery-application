@@ -1,0 +1,17 @@
+<%
+  const qs = (p) => {
+    const params = new URLSearchParams();
+    Object.entries(query || {}).forEach(([k, v]) => { if (k !== 'page' && typeof v === 'string' && v) params.set(k, v); });
+    params.set('page', p);
+    return '?' + params.toString();
+  };
+%>
+<% if (pages > 1) { %>
+<nav class="pagination">
+  <a class="btn btn-soft btn-sm <%= page <= 1 ? 'disabled' : '' %>" href="<%= qs(page - 1) %>"><i data-lucide="chevron-left"></i> Prev</a>
+  <span class="muted">Page <%= page %> of <%= pages %> &middot; <%= total %> total</span>
+  <a class="btn btn-soft btn-sm <%= page >= pages ? 'disabled' : '' %>" href="<%= qs(page + 1) %>">Next <i data-lucide="chevron-right"></i></a>
+</nav>
+<% } else if (total > 0) { %>
+<p class="muted table-count"><%= total %> total</p>
+<% } %>

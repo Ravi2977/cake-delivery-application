@@ -1,0 +1,11 @@
+<form method="post" action="/admin/profile" class="card form-card narrow">
+  <%- csrfField %>
+  <div class="form-grid">
+    <div class="col-6 field"><label class="label">Name</label><input class="input" name="name" value="<%= admin.name %>" required></div>
+    <div class="col-6 field"><label class="label">Email</label><input class="input" value="<%= admin.email %>" readonly></div>
+    <div class="col-12 form-heading"><h3>Change password</h3><p>Leave blank to keep your current password.</p></div>
+    <div class="col-6 field"><label class="label">Current password</label><input class="input" type="password" name="currentPassword" autocomplete="current-password"></div>
+    <div class="col-6 field"><label class="label">New password</label><input class="input" type="password" name="password" minlength="8" autocomplete="new-password"></div>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit"><i data-lucide="save"></i> Save</button></div>
+</form>

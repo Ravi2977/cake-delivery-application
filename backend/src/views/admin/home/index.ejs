@@ -1,0 +1,32 @@
+<%
+  const ICON = { hero: 'gallery-horizontal', categories: 'layout-grid', products: 'cake', builder_cta: 'wand-sparkles', offer_banner: 'ticket-percent', story: 'book-heart', features: 'sparkles', testimonials: 'message-square-quote', blogs: 'notebook-pen', gallery: 'images', custom_html: 'code' };
+%>
+<div class="note"><i data-lucide="info"></i><span>These blocks make up your landing page, top to bottom. Drag to reorder, switch a block off to hide it, or add as many as you like.</span></div>
+
+<div class="toolbar">
+  <span class="muted"><%= docs.length %> sections</span>
+  <div class="menu">
+    <button class="btn btn-primary" type="button" data-menu><i data-lucide="plus"></i> Add section <i data-lucide="chevron-down"></i></button>
+    <div class="dropdown">
+      <% Object.entries(resource.types).forEach(([type, label]) => { %>
+        <a href="/admin/home-sections/new?type=<%= type %>"><i data-lucide="<%= ICON[type] %>"></i> <%= label %></a>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<div class="section-list" data-sortable="/admin/home-sections/reorder">
+  <% docs.forEach((doc) => { %>
+    <div class="section-item card" data-id="<%= doc._id %>">
+      <span class="drag-handle" title="Drag to reorder"><i data-lucide="grip-vertical"></i></span>
+      <span class="section-icon"><i data-lucide="<%= ICON[doc.type] || 'square' %>"></i></span>
+      <div class="section-info">
+        <strong><%= doc.name %></strong>
+        <small class="muted"><%= resource.types[doc.type] %><%= doc.title ? ' - ' + doc.title : '' %></small>
+      </div>
+      <button type="button" class="toggle <%= doc.isActive ? 'on' : '' %>" data-toggle="/admin/home-sections/<%= doc._id %>/toggle/isActive" aria-label="Show or hide"><span></span></button>
+      <a class="icon-btn" href="/admin/home-sections/<%= doc._id %>/edit" title="Edit"><i data-lucide="pencil"></i></a>
+      <form method="post" action="/admin/home-sections/<%= doc._id %>/delete" data-confirm="Remove this section from the landing page?"><%- csrfField %><button class="icon-btn danger" title="Delete"><i data-lucide="trash-2"></i></button></form>
+    </div>
+  <% }) %>
+</div>

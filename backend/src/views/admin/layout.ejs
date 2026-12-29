@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title><%= title %> | <%= site.siteName %> Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin-assets/css/admin.css">
+  <% if (typeof needsRichText !== 'undefined' && needsRichText) { %><link rel="stylesheet" href="/vendor/quill/quill.snow.css"><% } %>
+</head>
+<body data-sound="<%= soundEnabled ? '1' : '0' %>">
+<%
+  const nav = [
+    { group: null, items: [
+      { key: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', href: '/admin', show: true },
+      { key: 'orders', label: 'Orders', icon: 'shopping-bag', href: '/admin/orders', show: can('manager') },
+    ] },
+    { group: 'Catalogue', items: [
+      { key: 'products', label: 'Products', icon: 'cake', href: '/admin/products', show: can('manager', 'content') },
+      { key: 'categories', label: 'Categories', icon: 'layout-grid', href: '/admin/categories', show: can('manager', 'content') },
+      { key: 'cake-options', label: 'Cake Builder Options', icon: 'wand-sparkles', href: '/admin/cake-options', show: can('manager') },
+      { key: 'coupons', label: 'Coupons', icon: 'ticket-percent', href: '/admin/coupons', show: can('manager') },
+      { key: 'pincodes', label: 'Delivery Pincodes', icon: 'map-pin', href: '/admin/pincodes', show: can('manager') },
+      { key: 'reviews', label: 'Reviews', icon: 'star', href: '/admin/reviews', show: can('manager', 'content') },
+    ] },
+    { group: 'Content', items: [
+      { key: 'home-sections', label: 'Landing Page', icon: 'panels-top-left', href: '/admin/home-sections', show: can('content') },
+      { key: 'blogs', label: 'Blog', icon: 'notebook-pen', href: '/admin/blogs', show: can('content') },
+      { key: 'pages', label: 'Pages', icon: 'file-text', href: '/admin/pages', show: can('content') },
+      { key: 'testimonials', label: 'Testimonials', icon: 'message-square-quote', href: '/admin/testimonials', show: can('content', 'manager') },
+      { key: 'media', label: 'Media Library', icon: 'images', href: '/admin/media', show: true },
+    ] },
+    { group: 'People', items: [
+      { key: 'customers', label: 'Customers', icon: 'users', href: '/admin/customers', show: can('manager') },
+      { key: 'messages', label: 'Messages', icon: 'mail', href: '/admin/messages', show: can('manager', 'content') },
+    ] },
+    { group: 'System', items: [
+      { key: 'notifications', label: 'Notifications', icon: 'bell', href: '/admin/notifications', show: true },
+      { key: 'notification-templates', label: 'Message Templates', icon: 'mail-plus', href: '/admin/notification-templates', show: can() },
+      { key: 'notification-logs', label: 'Email Log', icon: 'scroll-text', href: '/admin/notification-logs', show: can() },
+      { key: 'admins', label: 'Admin Users', icon: 'shield-check', href: '/admin/admins', show: can() },
+      { key: 'settings', label: 'Settings', icon: 'settings', href: '/admin/settings', show: can('manager') },
+    ] },
+  ];
+%>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/admin">
+      <span class="brand-mark"><i data-lucide="cake-slice"></i></span>
+      <span class="brand-text"><strong><%= site.siteName %></strong><small>Admin Panel</small></span>
+    </a>
+    <nav class="nav">
+      <% nav.forEach((section) => { const items = section.items.filter((i) => i.show); if (!items.length) return; %>
+        <% if (section.group) { %><p class="nav-group"><%= section.group %></p><% } %>
+        <% items.forEach((item) => { %>
+          <a class="nav-link <%= activeNav === item.key ? 'active' : '' %>" href="<%= item.href %>"><i data-lucide="<%= item.icon %>"></i><span><%= item.label %></span></a>
+        <% }) %>
+      <% }) %>
+    </nav>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"><i data-lucide="menu"></i></button>
+      <h1 class="page-title"><%= title %></h1>
+      <div class="topbar-actions">
+        <div class="bell" id="bell">
+          <button class="icon-btn" id="bellBtn" aria-label="Notifications"><i data-lucide="bell"></i><span class="bell-count" id="bellCount" hidden>0</span></button>
+          <div class="dropdown bell-panel" id="bellPanel">
+            <div class="dropdown-head"><strong>Notifications</strong><button class="link-btn" id="bellReadAll">Mark all read</button></div>
+            <div class="bell-list" id="bellList"><p class="muted pad">Loading...</p></div>
+            <a class="dropdown-foot" href="/admin/notifications">View all</a>
+          </div>
+        </div>
+        <div class="user-menu">
+          <button class="user-btn" id="userBtn"><span class="avatar"><%= admin.name.charAt(0).toUpperCase() %></span><span class="user-name"><%= admin.name %><small><%= admin.role %></small></span><i data-lucide="chevron-down"></i></button>
+          <div class="dropdown" id="userPanel">
+            <a href="/admin/profile"><i data-lucide="user-round"></i> My profile</a>
+            <a href="/api/docs" target="_blank" rel="noopener"><i data-lucide="book-open"></i> API docs</a>
+            <form method="post" action="/admin/logout"><%- csrfField %><button type="submit"><i data-lucide="log-out"></i> Logout</button></form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <%- body %>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts">
+    <% (flash.success || []).forEach((m) => { %><div class="toast toast-ok"><i data-lucide="circle-check"></i><span><%= m %></span></div><% }) %>
+    <% (flash.error || []).forEach((m) => { %><div class="toast toast-err"><i data-lucide="circle-alert"></i><span><%= m %></span></div><% }) %>
+  </div>
+
+  <%- include('partials/media-modal') %>
+
+  <script src="/vendor/lucide/lucide.min.js"></script>
+  <script src="/vendor/sortable/Sortable.min.js"></script>
+  <% if (typeof needsRichText !== 'undefined' && needsRichText) { %><script src="/vendor/quill/quill.js"></script><% } %>
+  <script src="/admin-assets/js/admin.js"></script>
+</body>
+</html>

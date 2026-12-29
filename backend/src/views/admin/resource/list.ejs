@@ -1,0 +1,73 @@
+<%
+  const canCreate = resource.canCreate !== false;
+  const canEdit = resource.canEdit !== false;
+  const canDelete = resource.canDelete !== false;
+  const TOGGLES = { Active: 'isActive', Approved: 'isApproved', Live: 'isPublished', Read: 'isRead', Bestseller: 'isBestseller', 'On home': 'showOnHome' };
+%>
+<% if (resource.intro) { %><div class="note"><i data-lucide="info"></i><span><%= resource.intro %></span></div><% } %>
+
+<div class="toolbar">
+  <form class="toolbar-filters" method="get">
+    <% if (resource.searchFields && resource.searchFields.length) { %>
+      <div class="search"><i data-lucide="search"></i><input type="search" name="q" value="<%= q %>" placeholder="Search <%= resource.title.toLowerCase() %>..."></div>
+    <% } %>
+    <% filters.forEach((f) => { %>
+      <select class="input input-sm" name="<%= f.name %>" onchange="this.form.submit()">
+        <option value=""><%= f.label %></option>
+        <% f.options.forEach((o) => { %><option value="<%= o.value %>" <%= String(query[f.name] || '') === String(o.value) ? 'selected' : '' %>><%= o.label %></option><% }) %>
+      </select>
+    <% }) %>
+  </form>
+  <% if (canCreate) { %><a class="btn btn-primary" href="/admin/<%= resource.key %>/new"><i data-lucide="plus"></i> Add <%= resource.singular %></a><% } %>
+</div>
+
+<div class="card table-card">
+  <% if (!docs.length) { %>
+    <div class="empty">
+      <span class="empty-icon"><i data-lucide="inbox"></i></span>
+      <h3>Nothing here yet</h3>
+      <p class="muted"><%= q ? 'No results match your search.' : `No ${resource.title.toLowerCase()} have been added.` %></p>
+    </div>
+  <% } else { %>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><% resource.columns.forEach((c) => { %><th><%= c.label %></th><% }) %><th class="right">Actions</th></tr></thead>
+      <tbody>
+      <% docs.forEach((doc) => { %>
+        <tr>
+          <% resource.columns.forEach((c) => { const v = c.value(doc); %>
+            <td data-label="<%= c.label %>">
+              <% if (c.type === 'image') { %>
+                <% if (v) { %><img class="thumb" src="<%= v %>" alt="" loading="lazy"><% } else { %><span class="thumb thumb-empty"><i data-lucide="image"></i></span><% } %>
+              <% } else if (c.type === 'bool') { %>
+                <% if (TOGGLES[c.label] && canEdit) { %>
+                  <button type="button" class="toggle <%= v ? 'on' : '' %>" data-toggle="/admin/<%= resource.key %>/<%= doc._id %>/toggle/<%= TOGGLES[c.label] %>" aria-label="Toggle <%= c.label %>"><span></span></button>
+                <% } else { %><span class="dot <%= v ? 'dot-ok' : '' %>"></span><% } %>
+              <% } else if (c.type === 'badge') { %>
+                <span class="badge badge-<%= (c.badge && c.badge(doc)) || 'plain' %>"><%= v %></span>
+              <% } else if (c.type === 'date' || c.type === 'datetime') { %>
+                <%= fmtDate(v, c.type === 'datetime') %>
+              <% } else { %>
+                <% if (c.swatch && c.swatch(doc)) { %><span class="swatch" style="background:<%= c.swatch(doc) %>"></span><% } %>
+                <span class="<%= c.strong ? 'cell-strong' : '' %> <%= c.badge && c.badge(doc) ? 'text-' + c.badge(doc) : '' %>"><%= v %></span>
+                <% if (c.sub && c.sub(doc)) { %><small class="cell-sub"><%= c.sub(doc) %></small><% } %>
+              <% } %>
+            </td>
+          <% }) %>
+          <td class="right actions" data-label="">
+            <% (resource.rowActions || []).forEach((a) => { %>
+              <form method="post" action="/admin/<%= resource.key %>/<%= doc._id %>/action/<%= a.key %>"><%- csrfField %><button class="icon-btn" title="<%= a.label %>"><i data-lucide="<%= a.icon %>"></i></button></form>
+            <% }) %>
+            <% if (canEdit) { %><a class="icon-btn" href="/admin/<%= resource.key %>/<%= doc._id %>/edit" title="Edit"><i data-lucide="pencil"></i></a><% } %>
+            <% if (canDelete) { %>
+              <form method="post" action="/admin/<%= resource.key %>/<%= doc._id %>/delete" data-confirm="Delete this <%= resource.singular.toLowerCase() %>? This cannot be undone."><%- csrfField %><button class="icon-btn danger" title="Delete"><i data-lucide="trash-2"></i></button></form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+</div>
+<%- include('../partials/pagination') %>

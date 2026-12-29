@@ -1,0 +1,439 @@
+paths:
+  /settings:
+    get:
+      tags: [Content]
+      summary: Public site settings
+      description: Branding, theme colours, contact details, delivery slots, urgent-order rules, cake-builder config and enabled payment methods.
+      responses:
+        200: { description: Settings object }
+  /home:
+    get:
+      tags: [Content]
+      summary: Landing page sections
+      description: Active sections in display order. List-type sections (products, categories, testimonials, blogs) include an `items` array.
+      responses:
+        200: { description: Array of sections }
+  /blogs:
+    get:
+      tags: [Content]
+      summary: List blog posts
+      parameters:
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/limit' }
+        - { in: query, name: tag, schema: { type: string } }
+      responses:
+        200: { description: Paginated posts (without content) }
+  /blogs/{slug}:
+    get:
+      tags: [Content]
+      summary: Get a blog post
+      parameters: [{ in: path, name: slug, required: true, schema: { type: string } }]
+      responses:
+        200: { description: '{ blog, recent }' }
+        404: { $ref: '#/components/responses/Error' }
+  /pages/{slug}:
+    get:
+      tags: [Content]
+      summary: Get a static page (about, privacy, terms ...)
+      parameters: [{ in: path, name: slug, required: true, schema: { type: string } }]
+      responses:
+        200: { description: Page }
+        404: { $ref: '#/components/responses/Error' }
+  /testimonials:
+    get:
+      tags: [Content]
+      summary: List testimonials
+      responses:
+        200: { description: Testimonials }
+  /contact:
+    post:
+      tags: [Content]
+      summary: Send a contact message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, message]
+              properties:
+                name: { type: string }
+                email: { type: string }
+                phone: { type: string }
+                subject: { type: string }
+                message: { type: string }
+      responses:
+        201: { description: Message received }
+        400: { $ref: '#/components/responses/Error' }
+
+  /categories:
+    get:
+      tags: [Catalogue]
+      summary: List categories
+      responses:
+        200:
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { type: array, items: { $ref: '#/components/schemas/Category' } }
+  /categories/{slug}:
+    get:
+      tags: [Catalogue]
+      summary: Get a category
+      parameters: [{ in: path, name: slug, required: true, schema: { type: string } }]
+      responses:
+        200: { description: Category }
+        404: { $ref: '#/components/responses/Error' }
+  /products:
+    get:
+      tags: [Catalogue]
+      summary: List products
+      parameters:
+        - { in: query, name: category, schema: { type: string }, description: Category slug }
+        - { in: query, name: search, schema: { type: string } }
+        - { in: query, name: dietary, schema: { type: string, enum: [eggless] } }
+        - { in: query, name: featured, schema: { type: boolean } }
+        - { in: query, name: bestseller, schema: { type: boolean } }
+        - { in: query, name: addon, schema: { type: boolean }, description: true returns checkout add-ons (candles, toppers) instead of regular products }
+        - { in: query, name: sort, schema: { type: string, enum: [popular, newest, price_asc, price_desc] } }
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/limit' }
+      responses:
+        200:
+          description: Paginated products
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+                  meta: { $ref: '#/components/schemas/PageMeta' }
+  /products/{slug}:
+    get:
+      tags: [Catalogue]
+      summary: Product detail with related products and approved reviews
+      parameters: [{ in: path, name: slug, required: true, schema: { type: string } }]
+      responses:
+        200: { description: '{ product, related, reviews }' }
+        404: { $ref: '#/components/responses/Error' }
+  /products/{slug}/reviews:
+    post:
+      tags: [Catalogue]
+      summary: Submit a review (visible after admin approval)
+      security: [{}, { bearerAuth: [] }]
+      parameters: [{ in: path, name: slug, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                name: { type: string }
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string }
+      responses:
+        201: { description: Review submitted }
+  /delivery/check/{pincode}:
+    get:
+      tags: [Catalogue]
+      summary: Check whether a pincode gets home delivery
+      description: When `serviceable` is false the customer can still order for pickup (if `pickupEnabled`).
+      parameters: [{ in: path, name: pincode, required: true, schema: { type: string, example: '110001' } }]
+      responses:
+        200: { description: '{ serviceable, deliveryCharge, minOrder, freeDeliveryAbove, pickupEnabled, message }' }
+
+  /auth/register:
+    post:
+      tags: [Account]
+      summary: Create a customer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string }
+                email: { type: string }
+                phone: { type: string }
+                password: { type: string, minLength: 6 }
+      responses:
+        201: { description: '{ token, user }' }
+        409: { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      tags: [Account]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        200: { description: '{ token, user }' }
+        401: { $ref: '#/components/responses/Error' }
+  /auth/me:
+    get:
+      tags: [Account]
+      summary: Current customer
+      security: [{ bearerAuth: [] }]
+      responses:
+        200:
+          description: User
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+    put:
+      tags: [Account]
+      summary: Update profile, addresses or password
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                phone: { type: string }
+                addresses: { type: array, items: { type: object } }
+                currentPassword: { type: string }
+                password: { type: string }
+      responses:
+        200: { description: Updated user }
+  /notifications:
+    get:
+      tags: [Account]
+      summary: Customer's in-app notifications
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Latest 30 notifications, meta.unread = unread count }
+  /notifications/read:
+    post:
+      tags: [Account]
+      summary: Mark all notifications as read
+      security: [{ bearerAuth: [] }]
+      responses:
+        200: { description: Done }
+
+  /cake-builder/options:
+    get:
+      tags: [Cake Builder]
+      summary: Builder options and config
+      description: Options grouped by step (shape, size, flavour, filling, frosting, colour, topping) plus design fee, lead time and terms.
+      responses:
+        200: { description: '{ config, options }' }
+  /cake-builder/price:
+    post:
+      tags: [Cake Builder]
+      summary: Price a custom cake design
+      description: 'Each option is a fixed price or a per-kg rate multiplied by the chosen size. Total = options + design fee (+ reference image fee).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selections]
+              properties:
+                selections: { $ref: '#/components/schemas/CakeSelections' }
+                hasReference: { type: boolean }
+      responses:
+        200: { description: '{ weightKg, lines[], designFee, referenceFee, total }' }
+        400: { $ref: '#/components/responses/Error' }
+  /cake-builder/reference-image:
+    post:
+      tags: [Cake Builder]
+      summary: Upload a reference photo for a custom cake
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        201: { description: '{ url }' }
+
+  /orders/quote:
+    post:
+      tags: [Orders]
+      summary: Price a cart
+      description: Server-side calculation of every charge (delivery, slot, urgent, coupon, tax). `issues` lists anything blocking checkout.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Cart' }
+      responses:
+        200:
+          description: Quote
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Quote' }
+  /coupons/apply:
+    post:
+      tags: [Orders]
+      summary: Validate a coupon code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, subtotal]
+              properties:
+                code: { type: string }
+                subtotal: { type: number }
+      responses:
+        200: { description: '{ code, description, discount }' }
+        400: { $ref: '#/components/responses/Error' }
+  /orders:
+    post:
+      tags: [Orders]
+      summary: Place an order
+      description: |
+        Works for guests and logged-in customers. Resulting status:
+        - `placed` - cash on delivery
+        - `pending_payment` - online payment; call `/orders/{orderNo}/pay` next
+        - `pending_approval` - custom cake with reference photo; shop confirms the price first
+      security: [{}, { bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Cart'
+                - type: object
+                  required: [customer, paymentMethod, termsAccepted]
+                  properties:
+                    customer:
+                      type: object
+                      required: [name, phone]
+                      properties:
+                        name: { type: string }
+                        phone: { type: string }
+                        email: { type: string }
+                    address:
+                      type: object
+                      description: Required for delivery
+                      properties:
+                        line1: { type: string }
+                        line2: { type: string }
+                        landmark: { type: string }
+                        city: { type: string }
+                    paymentMethod: { type: string, enum: [razorpay, cod] }
+                    customerNote: { type: string }
+                    termsAccepted: { type: boolean, example: true }
+      responses:
+        201:
+          description: Order created (includes accessToken)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Order' }
+        400: { $ref: '#/components/responses/Error' }
+  /orders/my:
+    get:
+      tags: [Orders]
+      summary: Logged-in customer's orders
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/page' }
+        - { $ref: '#/components/parameters/limit' }
+      responses:
+        200: { description: Paginated orders }
+  /orders/track:
+    get:
+      tags: [Orders]
+      summary: Track an order without login
+      parameters:
+        - { in: query, name: orderNo, required: true, schema: { type: string } }
+        - { in: query, name: phone, required: true, schema: { type: string } }
+      responses:
+        200: { description: Status, slot and history (no personal details) }
+        404: { $ref: '#/components/responses/Error' }
+  /orders/{orderNo}:
+    get:
+      tags: [Orders]
+      summary: Order detail
+      security: [{ bearerAuth: [] }, { orderToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderNo' }]
+      responses:
+        200:
+          description: Order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Order' }
+        403: { $ref: '#/components/responses/Error' }
+  /orders/{orderNo}/pay:
+    post:
+      tags: [Orders]
+      summary: Start (or retry) Razorpay payment
+      description: Returns what Razorpay Checkout needs. Only for orders in `pending_payment`.
+      security: [{ bearerAuth: [] }, { orderToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderNo' }]
+      responses:
+        200: { description: '{ razorpayOrderId, amount (paise), currency, keyId }' }
+        400: { $ref: '#/components/responses/Error' }
+  /orders/{orderNo}/verify:
+    post:
+      tags: [Orders]
+      summary: Verify a Razorpay payment
+      security: [{ bearerAuth: [] }, { orderToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderNo' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [razorpayOrderId, razorpayPaymentId, signature]
+              properties:
+                razorpayOrderId: { type: string }
+                razorpayPaymentId: { type: string }
+                signature: { type: string }
+      responses:
+        200: { description: Paid order }
+        400: { $ref: '#/components/responses/Error' }
+  /orders/{orderNo}/cancel:
+    post:
+      tags: [Orders]
+      summary: Cancel an order (inside the allowed window)
+      security: [{ bearerAuth: [] }, { orderToken: [] }]
+      parameters: [{ $ref: '#/components/parameters/orderNo' }]
+      responses:
+        200: { description: Cancelled order }
+        400: { $ref: '#/components/responses/Error' }
+  /payments/webhook:
+    post:
+      tags: [Orders]
+      summary: Razorpay webhook
+      description: Configure in the Razorpay dashboard with events `payment.captured` and `payment.failed`. Verified with the webhook secret from Admin > Settings > Payment.
+      responses:
+        200: { description: Acknowledged }

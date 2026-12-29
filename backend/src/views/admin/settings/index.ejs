@@ -1,0 +1,30 @@
+<div class="settings-layout">
+  <nav class="settings-nav card">
+    <% tabs.forEach((t) => { %>
+      <a class="<%= t.key === activeKey ? 'active' : '' %>" href="/admin/settings/<%= t.key %>"><i data-lucide="<%= t.icon %>"></i><span><%= t.title %></span></a>
+    <% }) %>
+  </nav>
+
+  <div class="settings-body">
+    <% if (group.intro) { %><div class="note"><i data-lucide="info"></i><span><%= group.intro %></span></div><% } %>
+    <form method="post" action="/admin/settings/<%= activeKey %>" class="card form-card" data-dirty-check>
+      <%- csrfField %>
+      <div class="card-head"><h3><%= group.title %></h3></div>
+      <div class="form-grid"><%- formHtml %></div>
+      <div class="form-actions sticky">
+        <button class="btn btn-primary" type="submit"><i data-lucide="save"></i> Save changes</button>
+      </div>
+    </form>
+    <% if (activeKey === 'notification') { %>
+      <form method="post" action="/admin/settings/notification/test-email" class="card form-card">
+        <%- csrfField %>
+        <div class="card-head"><h3>Test your email setup</h3></div>
+        <p class="muted">Save the SMTP details above first, then send a test email to <strong><%= admin.email %></strong>.</p>
+        <div class="form-actions"><button class="btn btn-soft" type="submit"><i data-lucide="send"></i> Send test email</button></div>
+      </form>
+    <% } %>
+    <% if (activeKey === 'theme') { %>
+      <p class="muted">Colour changes appear on the website within a minute.</p>
+    <% } %>
+  </div>
+</div>

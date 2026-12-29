@@ -1,0 +1,42 @@
+<%
+  const tabs = [['all', 'All'], ['new', 'New'], ['approval', 'Custom review'], ['kitchen', 'In kitchen'], ['dispatch', 'Ready / on the way'], ['done', 'Delivered'], ['unpaid', 'Unpaid'], ['balance', 'Balance due'], ['cancelled', 'Cancelled']];
+%>
+<div class="tabs">
+  <% tabs.forEach(([key, label]) => { %>
+    <a class="tab <%= tab === key ? 'active' : '' %>" href="/admin/orders?tab=<%= key %>"><%= label %><% if (tabCounts[key]) { %><span class="tab-count"><%= tabCounts[key] %></span><% } %></a>
+  <% }) %>
+</div>
+
+<div class="toolbar">
+  <form class="toolbar-filters" method="get">
+    <input type="hidden" name="tab" value="<%= tab %>">
+    <div class="search"><i data-lucide="search"></i><input type="search" name="q" value="<%= q %>" placeholder="Order no, name or phone..."></div>
+    <input class="input input-sm" type="date" name="date" value="<%= query.date || '' %>" title="Delivery date" onchange="this.form.submit()">
+    <label class="check"><input type="checkbox" name="urgent" value="1" <%= query.urgent === '1' ? 'checked' : '' %> onchange="this.form.submit()"> Urgent only</label>
+    <% if (q || query.date || query.urgent) { %><a class="link-btn" href="/admin/orders?tab=<%= tab %>">Clear</a><% } %>
+  </form>
+</div>
+
+<div class="card table-card">
+  <% if (!docs.length) { %>
+    <div class="empty"><span class="empty-icon"><i data-lucide="shopping-bag"></i></span><h3>No orders here</h3><p class="muted">Orders matching this view will appear here.</p></div>
+  <% } else { %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Order</th><th>Customer</th><th>Deliver / pickup</th><th>Amount</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% docs.forEach((o) => { %>
+      <tr class="row-link <%= o.isUrgent && !['delivered','cancelled','rejected'].includes(o.status) ? 'row-urgent' : '' %>" onclick="location.href='/admin/orders/<%= o._id %>'">
+        <td data-label="Order"><span class="cell-strong"><%= o.orderNo %></span> <% if (o.isUrgent) { %><span class="badge badge-danger">Urgent</span><% } %><% if (o.items.some((i) => i.type === 'custom')) { %> <span class="badge badge-info">Custom</span><% } %><small class="cell-sub"><%= fmtDate(o.createdAt, true) %></small></td>
+        <td data-label="Customer"><%= o.customer.name %><small class="cell-sub"><%= o.customer.phone %></small></td>
+        <td data-label="When"><%= fmtDate(o.slot.date + 'T00:00:00') %><small class="cell-sub"><%= o.fulfilment === 'pickup' ? 'Pickup' : 'Delivery' %> &middot; <%= o.slot.label %></small></td>
+        <td data-label="Amount"><span class="cell-strong"><%= money(o.charges.total) %></span></td>
+        <td data-label="Payment"><span class="badge badge-<%= { paid: 'ok', partially_paid: 'warn', failed: 'danger', refund_pending: 'warn', refunded: 'plain', pending: 'plain' }[o.payment.status] %>"><%= o.payment.method === 'cod' ? 'COD' : o.payment.plan === 'partial' ? 'Advance' : 'Online' %> &middot; <%= o.payment.status.replace('_', ' ') %></span><% if (o.payment.status === 'partially_paid') { %><br><small>Due <%= money(o.charges.total - (o.payment.amountPaid || 0)) %></small><% } %></td>
+        <td data-label="Status"><span class="badge badge-status s-<%= o.status %>"><%= STATUS_LABELS[o.status] %></span></td>
+        <td class="right" data-label=""><i data-lucide="chevron-right"></i></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</div>
+<%- include('../partials/pagination') %>

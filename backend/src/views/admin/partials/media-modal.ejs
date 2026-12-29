@@ -1,0 +1,18 @@
+<div class="modal" id="mediaModal" aria-hidden="true">
+  <div class="modal-card modal-lg">
+    <div class="modal-head">
+      <h2>Choose image</h2>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-tools">
+      <div class="search"><i data-lucide="search"></i><input type="search" id="mediaSearch" placeholder="Search images..."></div>
+      <label class="btn btn-primary btn-sm"><i data-lucide="upload"></i> Upload<input type="file" id="mediaUpload" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></label>
+    </div>
+    <div class="media-grid" id="mediaGrid"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-soft btn-sm" id="mediaMore" hidden>Load more</button>
+      <span class="muted" id="mediaHint"></span>
+      <button type="button" class="btn btn-primary" id="mediaUse" disabled>Use selected</button>
+    </div>
+  </div>
+</div>

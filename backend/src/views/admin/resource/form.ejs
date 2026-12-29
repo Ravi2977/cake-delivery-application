@@ -1,0 +1,14 @@
+<a class="back-link" href="/admin/<%= resource.key %>"><i data-lucide="arrow-left"></i> Back to <%= resource.title %></a>
+
+<% (flash.error || []).forEach((m) => { %><div class="alert alert-err"><%= m %></div><% }) %>
+
+<form method="post" action="<%= formAction %>" class="card form-card" data-dirty-check>
+  <%- csrfField %>
+  <div class="form-grid">
+    <%- formHtml %>
+  </div>
+  <div class="form-actions sticky">
+    <a class="btn btn-soft" href="/admin/<%= resource.key %>">Cancel</a>
+    <button class="btn btn-primary" type="submit"><i data-lucide="save"></i> Save <%= resource.singular %></button>
+  </div>
+</form>

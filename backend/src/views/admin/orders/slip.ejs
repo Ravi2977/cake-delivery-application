@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kitchen slip <%= order.orderNo %></title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 16px; max-width: 420px; }
+    h1 { font-size: 20px; margin: 0; }
+    .row { display: flex; justify-content: space-between; gap: 12px; }
+    .urgent { border: 3px solid #000; padding: 6px 10px; font-size: 18px; font-weight: bold; text-align: center; margin: 10px 0; letter-spacing: 2px; }
+    .box { border: 1px solid #000; border-radius: 6px; padding: 10px; margin: 10px 0; }
+    .big { font-size: 17px; font-weight: bold; }
+    .item { padding: 8px 0; border-bottom: 1px dashed #777; }
+    .item:last-child { border-bottom: 0; }
+    .msg { font-size: 16px; font-weight: bold; border: 2px dashed #000; padding: 6px 8px; margin-top: 6px; }
+    ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+    small { color: #333; }
+    img { max-width: 100%; margin-top: 8px; border: 1px solid #999; }
+    .print { margin-top: 14px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+    @media print { .print { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="row"><h1><%= order.orderNo %></h1><span><%= order.fulfilment === 'pickup' ? 'PICKUP' : 'DELIVERY' %></span></div>
+  <% if (order.isUrgent) { %><div class="urgent">URGENT ORDER</div><% } %>
+
+  <div class="box">
+    <div class="big">Due: <%= fmtDate(order.slot.date + 'T00:00:00') %></div>
+    <div class="big"><%= order.slot.label %></div>
+  </div>
+
+  <div class="box">
+    <% order.items.forEach((item) => { %>
+      <div class="item">
+        <div class="row"><span class="big"><%= item.qty %> &times; <%= item.name %></span></div>
+        <small><%= item.variantLabel %></small>
+        <% if (item.type === 'custom' && item.custom) { %>
+          <ul><% item.custom.selections.forEach((s) => { %><li><strong><%= s.type %>:</strong> <%= s.name %></li><% }) %></ul>
+          <% if (item.custom.notes) { %><p><strong>Notes:</strong> <%= item.custom.notes %></p><% } %>
+          <% if (item.custom.referenceImage) { %><img src="<%= item.custom.referenceImage %>" alt="Reference"><% } %>
+        <% } %>
+        <% if (item.cakeMessage) { %><div class="msg">Write on cake: <%= item.cakeMessage %></div><% } %>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="box">
+    <strong><%= order.customer.name %></strong> &middot; <%= order.customer.phone %><br>
+    <% if (order.fulfilment === 'delivery' && order.address) { %><%= [order.address.line1, order.address.line2, order.address.landmark, order.address.city].filter(Boolean).join(', ') %> - <%= order.address.pincode %><br><% } %>
+    <% if (order.customerNote) { %><em>Note: <%= order.customerNote %></em><br><% } %>
+    Payment: <%= order.payment.status === 'paid' ? 'PAID' : order.payment.status === 'partially_paid' ? `ADVANCE ${money(order.payment.amountPaid)} PAID - COLLECT ${money(order.charges.total - order.payment.amountPaid)}` : order.payment.method === 'cod' ? `COLLECT ${money(order.charges.total)}` : 'NOT PAID' %>
+  </div>
+
+  <button class="print" onclick="window.print()">Print</button>
+</body>
+</html>

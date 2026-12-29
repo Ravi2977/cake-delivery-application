@@ -1,0 +1,22 @@
+<div class="toolbar">
+  <span class="muted"><%= total %> notifications</span>
+  <button class="btn btn-soft" type="button" id="pageReadAll"><i data-lucide="check-check"></i> Mark all as read</button>
+</div>
+
+<div class="card">
+  <% if (!docs.length) { %>
+    <div class="empty"><span class="empty-icon"><i data-lucide="bell"></i></span><h3>No notifications yet</h3><p class="muted">New orders, low stock alerts and messages will appear here.</p></div>
+  <% } %>
+  <ul class="list notif-list">
+    <% docs.forEach((n) => { %>
+      <li class="<%= n.isRead ? '' : 'unread' %>">
+        <a href="/admin/notifications/<%= n._id %>/open">
+          <span class="notif-icon <%= n.priority === 'high' ? 'high' : '' %>"><i data-lucide="<%= n.priority === 'high' ? 'zap' : 'bell' %>"></i></span>
+          <span><strong><%= n.title %></strong><small><%= n.message %></small></span>
+          <small class="muted"><%= fmtDate(n.createdAt, true) %></small>
+        </a>
+      </li>
+    <% }) %>
+  </ul>
+</div>
+<%- include('../partials/pagination') %>

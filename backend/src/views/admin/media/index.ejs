@@ -1,0 +1,30 @@
+<div class="note"><i data-lucide="info"></i><span>All images are optimised automatically (resized and converted to WebP). New uploads are saved to <strong><%= driver === 'cloudinary' ? 'Cloudinary' : 'this server' %></strong><% if (can()) { %> - <a href="/admin/settings/storage">change storage</a><% } %>.</span></div>
+
+<div class="toolbar">
+  <form class="toolbar-filters" method="get"><div class="search"><i data-lucide="search"></i><input type="search" name="q" value="<%= q %>" placeholder="Search images..."></div></form>
+  <label class="btn btn-primary"><i data-lucide="upload"></i> Upload images<input type="file" id="libraryUpload" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden></label>
+</div>
+
+<div class="dropzone" id="dropzone"><i data-lucide="image-up"></i><p>Drag and drop images here, or use the Upload button</p><small class="muted">JPG, PNG, WebP or GIF - up to 8 MB each</small></div>
+
+<% if (!items.length) { %>
+  <div class="card"><div class="empty"><span class="empty-icon"><i data-lucide="images"></i></span><h3>No images yet</h3><p class="muted">Upload product photos, banners and blog covers here.</p></div></div>
+<% } else { %>
+<div class="media-library">
+  <% items.forEach((m) => { %>
+    <figure class="media-card card" data-id="<%= m._id %>">
+      <div class="media-thumb"><img src="<%= m.url %>" alt="<%= m.alt || '' %>" loading="lazy"><span class="badge badge-<%= m.driver === 'cloudinary' ? 'info' : 'plain' %> media-driver"><%= m.driver %></span></div>
+      <figcaption>
+        <input class="input input-sm" type="text" value="<%= m.alt || '' %>" placeholder="Describe this image (alt text)" data-alt="/admin/media/<%= m._id %>/alt">
+        <div class="media-meta"><small class="muted"><%= m.width %>&times;<%= m.height %> &middot; <%= Math.max(1, Math.round((m.size || 0) / 1024)) %> KB</small>
+          <span>
+            <button type="button" class="icon-btn" title="Copy link" data-copy="<%= m.url %>"><i data-lucide="link"></i></button>
+            <button type="button" class="icon-btn danger" title="Delete" data-media-delete="/admin/media/<%= m._id %>/delete"><i data-lucide="trash-2"></i></button>
+          </span>
+        </div>
+      </figcaption>
+    </figure>
+  <% }) %>
+</div>
+<% } %>
+<%- include('../partials/pagination') %>

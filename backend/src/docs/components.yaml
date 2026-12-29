@@ -1,0 +1,192 @@
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    orderToken:
+      type: apiKey
+      in: header
+      name: X-Order-Token
+      description: accessToken returned by POST /orders (guest checkout)
+  parameters:
+    page:
+      in: query
+      name: page
+      schema: { type: integer, default: 1 }
+    limit:
+      in: query
+      name: limit
+      schema: { type: integer, default: 12, maximum: 60 }
+    orderNo:
+      in: path
+      name: orderNo
+      required: true
+      schema: { type: string, example: CK2611211234 }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        message: { type: string, example: Product not found }
+        details: { type: array, items: { type: object } }
+    PageMeta:
+      type: object
+      properties:
+        total: { type: integer }
+        page: { type: integer }
+        limit: { type: integer }
+        pages: { type: integer }
+    Category:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string, example: Cakes }
+        slug: { type: string, example: cakes }
+        description: { type: string }
+        image: { type: string, example: /uploads/2026/11/cakes-ab12cd34.webp }
+    Variant:
+      type: object
+      properties:
+        _id: { type: string }
+        label: { type: string, example: 500 g }
+        price: { type: number, example: 449 }
+        mrp: { type: number, example: 499 }
+        stock: { type: integer, example: 20 }
+    Product:
+      type: object
+      properties:
+        _id: { type: string }
+        name: { type: string, example: Belgian Chocolate Truffle Cake }
+        slug: { type: string }
+        category: { $ref: '#/components/schemas/Category' }
+        shortDescription: { type: string }
+        description: { type: string, description: HTML }
+        images: { type: array, items: { type: string } }
+        variants: { type: array, items: { $ref: '#/components/schemas/Variant' } }
+        dietary: { type: string, enum: [eggless, egg] }
+        ingredients: { type: string }
+        allergens: { type: string }
+        shelfLife: { type: string }
+        isFeatured: { type: boolean }
+        isBestseller: { type: boolean }
+        isAddon: { type: boolean }
+        allowCakeMessage: { type: boolean }
+        ratingAvg: { type: number }
+        ratingCount: { type: integer }
+        minPrice: { type: number }
+        inStock: { type: boolean }
+    CakeOption:
+      type: object
+      properties:
+        _id: { type: string }
+        type: { type: string, enum: [shape, size, flavour, filling, frosting, colour, topping] }
+        name: { type: string, example: Red Velvet }
+        code: { type: string, example: round }
+        priceType: { type: string, enum: [fixed, perKg] }
+        price: { type: number }
+        weightKg: { type: number }
+        serves: { type: string }
+        colorHex: { type: string, example: '#8B1E2D' }
+    CakeSelections:
+      type: object
+      required: [shape, size, flavour]
+      description: CakeOption ids chosen in the builder
+      properties:
+        shape: { type: string }
+        size: { type: string }
+        flavour: { type: string }
+        filling: { type: string, nullable: true }
+        frosting: { type: string, nullable: true }
+        colour: { type: string, nullable: true }
+        toppings: { type: array, items: { type: string } }
+    CartItem:
+      oneOf:
+        - type: object
+          title: Product item
+          required: [productId, variantId, qty]
+          properties:
+            type: { type: string, enum: [product] }
+            productId: { type: string }
+            variantId: { type: string }
+            qty: { type: integer, example: 1 }
+            cakeMessage: { type: string, example: Happy Birthday Riya }
+        - type: object
+          title: Custom cake item
+          required: [type, selections, qty]
+          properties:
+            type: { type: string, enum: [custom] }
+            selections: { $ref: '#/components/schemas/CakeSelections' }
+            qty: { type: integer, example: 1 }
+            cakeMessage: { type: string }
+            notes: { type: string }
+            referenceImage: { type: string, description: URL from POST /cake-builder/reference-image }
+    Cart:
+      type: object
+      required: [items, fulfilment]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/CartItem' } }
+        fulfilment: { type: string, enum: [delivery, pickup] }
+        pincode: { type: string, example: '110001' }
+        slot:
+          type: object
+          properties:
+            date: { type: string, example: '2026-11-25' }
+            label: { type: string, example: 'Evening (4 PM - 8 PM)' }
+        isUrgent: { type: boolean }
+        couponCode: { type: string, example: WELCOME10 }
+    Charges:
+      type: object
+      properties:
+        subtotal: { type: number }
+        delivery: { type: number }
+        slot: { type: number }
+        urgent: { type: number }
+        discount: { type: number }
+        tax: { type: number }
+        adjustment: { type: number }
+        total: { type: number }
+    Quote:
+      type: object
+      properties:
+        items: { type: array, items: { type: object } }
+        charges: { $ref: '#/components/schemas/Charges' }
+        isUrgent: { type: boolean }
+        couponCode: { type: string }
+        couponError: { type: string }
+        needsApproval: { type: boolean, description: Custom cake with a reference photo - shop confirms price before payment }
+        issues: { type: array, items: { type: string }, description: Problems that block checkout. Empty when the cart can be ordered. }
+    Order:
+      type: object
+      properties:
+        orderNo: { type: string }
+        accessToken: { type: string, description: Only returned by POST /orders }
+        status: { type: string, enum: [pending_approval, pending_payment, placed, confirmed, baking, ready, out_for_delivery, delivered, cancelled, rejected] }
+        statusLabel: { type: string }
+        fulfilment: { type: string }
+        isUrgent: { type: boolean }
+        customer: { type: object }
+        address: { type: object }
+        slot: { type: object }
+        items: { type: array, items: { type: object } }
+        charges: { $ref: '#/components/schemas/Charges' }
+        payment:
+          type: object
+          properties:
+            method: { type: string, enum: [razorpay, cod] }
+            status: { type: string, enum: [pending, paid, failed, refund_pending, refunded] }
+        statusHistory: { type: array, items: { type: object } }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        addresses: { type: array, items: { type: object } }

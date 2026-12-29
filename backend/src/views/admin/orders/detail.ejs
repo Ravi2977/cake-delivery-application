@@ -1,0 +1,159 @@
+<%
+  const c = order.charges;
+  const ACTION = {
+    confirmed: ['Confirm order', 'check', 'primary'], baking: ['Start baking', 'chef-hat', 'primary'], ready: ['Mark ready', 'package-check', 'primary'],
+    out_for_delivery: ['Out for delivery', 'truck', 'primary'], delivered: [order.fulfilment === 'pickup' ? 'Mark picked up' : 'Mark delivered', 'circle-check-big', 'primary'],
+    cancelled: ['Cancel order', 'x', 'danger'], rejected: ['Reject design', 'x', 'danger'],
+  };
+  const payBadge = { paid: 'ok', partially_paid: 'warn', failed: 'danger', refund_pending: 'warn', refunded: 'plain', pending: 'plain' }[order.payment.status];
+  const pay = order.payment;
+  const isAdvance = pay.plan === 'partial';
+  const balance = ['paid', 'refunded'].includes(pay.status) ? 0 : Math.max(0, c.total - (pay.amountPaid || 0));
+%>
+<a class="back-link" href="/admin/orders"><i data-lucide="arrow-left"></i> Back to orders</a>
+
+<div class="order-head card">
+  <div>
+    <h2><%= order.orderNo %> <% if (order.isUrgent) { %><span class="badge badge-danger">Urgent</span><% } %></h2>
+    <p class="muted">Placed <%= fmtDate(order.createdAt, true) %></p>
+  </div>
+  <div class="order-head-right">
+    <span class="badge badge-status lg s-<%= order.status %>"><%= STATUS_LABELS[order.status] %></span>
+    <a class="btn btn-soft" href="/admin/orders/<%= order._id %>/slip" target="_blank" rel="noopener"><i data-lucide="printer"></i> Kitchen slip</a>
+  </div>
+</div>
+
+<% if (order.status === 'pending_approval') { %>
+<form method="post" action="/admin/orders/<%= order._id %>/approve" class="card form-card highlight">
+  <%- csrfField %>
+  <div class="card-head"><h3><i data-lucide="wand-sparkles"></i> Review this custom cake</h3></div>
+  <p class="muted">Check the design and reference photo below. Adjust the price if the design needs extra work, then approve - the customer is notified<%= order.payment.method === 'razorpay' ? ' with a link to pay' : '' %>.</p>
+  <div class="form-grid">
+    <div class="col-4 field"><label class="label">Price adjustment (Rs.)</label><input class="input" type="number" name="adjustment" value="0" step="1"><p class="help">Use + to add or - to reduce. Current total: <%= money(c.total) %></p></div>
+    <div class="col-8 field"><label class="label">Note to customer</label><input class="input" type="text" name="note" placeholder="e.g. Added Rs. 200 for the 3D fondant figure"></div>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit"><i data-lucide="check"></i> Approve design</button></div>
+</form>
+<% } %>
+
+<div class="order-grid">
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h3>Items</h3></div>
+      <% order.items.forEach((item) => { %>
+        <div class="order-item">
+          <% if (item.image) { %><img class="thumb lg" src="<%= item.image %>" alt=""><% } else { %><span class="thumb lg thumb-empty"><i data-lucide="<%= item.type === 'custom' ? 'wand-sparkles' : 'cake' %>"></i></span><% } %>
+          <div class="order-item-info">
+            <strong><%= item.name %></strong> <small class="muted"><%= item.variantLabel %></small>
+            <% if (item.cakeMessage) { %><p class="cake-msg"><i data-lucide="pen-line"></i> "<%= item.cakeMessage %>"</p><% } %>
+            <% if (item.type === 'custom' && item.custom) { %>
+              <ul class="spec">
+                <% item.custom.selections.forEach((s) => { %>
+                  <li><span><%= s.type %></span><strong><% if (s.colorHex) { %><span class="swatch" style="background:<%= s.colorHex %>"></span><% } %><%= s.name %></strong><em><%= s.amount ? money(s.amount) : '-' %></em></li>
+                <% }) %>
+                <li><span>design fee</span><strong></strong><em><%= money(item.custom.designFee) %></em></li>
+              </ul>
+              <% if (item.custom.notes) { %><p class="muted"><strong>Customer notes:</strong> <%= item.custom.notes %></p><% } %>
+              <% if (item.custom.referenceImage) { %><a href="<%= item.custom.referenceImage %>" target="_blank" rel="noopener"><img class="ref-img" src="<%= item.custom.referenceImage %>" alt="Reference photo"></a><% } %>
+            <% } %>
+          </div>
+          <div class="order-item-price"><%= item.qty %> &times; <%= money(item.price) %><strong><%= money(item.price * item.qty) %></strong></div>
+        </div>
+      <% }) %>
+      <dl class="totals">
+        <div><dt>Subtotal</dt><dd><%= money(c.subtotal) %></dd></div>
+        <% if (order.fulfilment === 'delivery') { %><div><dt>Delivery</dt><dd><%= c.delivery ? money(c.delivery) : 'Free' %></dd></div><% } %>
+        <% if (c.slot) { %><div><dt>Slot charge</dt><dd><%= money(c.slot) %></dd></div><% } %>
+        <% if (c.urgent) { %><div><dt>Urgent charge</dt><dd><%= money(c.urgent) %></dd></div><% } %>
+        <% if (c.discount) { %><div><dt>Discount <%= order.couponCode ? `(${order.couponCode})` : '' %></dt><dd>- <%= money(c.discount) %></dd></div><% } %>
+        <% if (c.tax) { %><div><dt>Tax</dt><dd><%= money(c.tax) %></dd></div><% } %>
+        <% if (c.adjustment) { %><div><dt>Design adjustment</dt><dd><%= c.adjustment > 0 ? '+ ' : '- ' %><%= money(Math.abs(c.adjustment)) %></dd></div><% } %>
+        <div class="grand"><dt>Total</dt><dd><%= money(c.total) %></dd></div>
+        <% if (pay.amountPaid > 0 && pay.amountPaid < c.total) { %>
+          <div><dt>Paid online</dt><dd><%= money(pay.amountPaid) %></dd></div>
+          <div class="grand"><dt>Balance to collect</dt><dd><%= money(balance) %></dd></div>
+        <% } %>
+      </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Timeline</h3></div>
+      <ol class="timeline">
+        <% order.statusHistory.slice().reverse().forEach((h) => { %>
+          <li><span class="timeline-dot s-<%= h.status %>"></span><div><strong><%= STATUS_LABELS[h.status] || h.status %></strong><% if (h.note) { %><p><%= h.note %></p><% } %><small class="muted"><%= fmtDate(h.at, true) %> &middot; <%= h.by %></small></div></li>
+        <% }) %>
+      </ol>
+    </div>
+  </div>
+
+  <div class="stack">
+    <% if (nextStatuses.length) { %>
+    <div class="card">
+      <div class="card-head"><h3>Update order</h3></div>
+      <form method="post" action="/admin/orders/<%= order._id %>/status" class="status-form">
+        <%- csrfField %>
+        <input class="input" type="text" name="note" placeholder="Optional note for the customer">
+        <div class="status-actions">
+          <% nextStatuses.forEach((s) => { const [label, icon, kind] = ACTION[s]; %>
+            <button class="btn btn-<%= kind === 'danger' ? 'danger-soft' : 'primary' %>" type="submit" name="status" value="<%= s %>" <%- kind === 'danger' ? `data-confirm-btn="${label}? The customer will be notified."` : '' %>><i data-lucide="<%= icon %>"></i> <%= label %></button>
+          <% }) %>
+        </div>
+      </form>
+    </div>
+    <% } %>
+
+    <div class="card">
+      <div class="card-head"><h3><%= order.fulfilment === 'pickup' ? 'Pickup' : 'Delivery' %></h3></div>
+      <dl class="info">
+        <div><dt>Date</dt><dd><%= fmtDate(order.slot.date + 'T00:00:00') %></dd></div>
+        <div><dt>Slot</dt><dd><%= order.slot.label %></dd></div>
+        <% if (order.fulfilment === 'delivery' && order.address) { %>
+          <div><dt>Address</dt><dd><%= [order.address.line1, order.address.line2, order.address.landmark, order.address.city].filter(Boolean).join(', ') %> - <%= order.address.pincode %></dd></div>
+        <% } else { %><div><dt>Mode</dt><dd>Customer will collect from the shop</dd></div><% } %>
+        <% if (order.customerNote) { %><div><dt>Customer note</dt><dd><%= order.customerNote %></dd></div><% } %>
+      </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Customer</h3></div>
+      <dl class="info">
+        <div><dt>Name</dt><dd><%= order.customer.name %> <%= order.user ? '' : '(guest)' %></dd></div>
+        <div><dt>Phone</dt><dd><a href="tel:<%= order.customer.phone %>"><%= order.customer.phone %></a></dd></div>
+        <% if (order.customer.email) { %><div><dt>Email</dt><dd><%= order.customer.email %></dd></div><% } %>
+      </dl>
+      <a class="btn btn-soft btn-block" target="_blank" rel="noopener" href="https://wa.me/<%= order.customer.phone.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1') %>?text=<%= encodeURIComponent(`Hi ${order.customer.name}, this is about your order ${order.orderNo}.`) %>"><i data-lucide="message-circle"></i> WhatsApp customer</a>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Payment</h3><span class="badge badge-<%= payBadge %>"><%= order.payment.status.replace('_', ' ') %></span></div>
+      <dl class="info">
+        <div><dt>Method</dt><dd><%= pay.method === 'cod' ? 'Cash on delivery' : isAdvance ? `Advance ${pay.advancePercent || ''}% online, rest on ${order.fulfilment === 'pickup' ? 'pickup' : 'delivery'}` : 'Online (Razorpay)' %></dd></div>
+        <% if (isAdvance) { %><div><dt>Advance</dt><dd><%= money(pay.advanceAmount) %></dd></div><% } %>
+        <% if (pay.amountPaid > 0) { %><div><dt>Paid so far</dt><dd><%= money(pay.amountPaid) %></dd></div><% } %>
+        <% if (balance > 0 && pay.method === 'razorpay' && !['cancelled', 'rejected'].includes(order.status)) { %><div><dt>Balance due</dt><dd><strong><%= money(balance) %></strong></dd></div><% } %>
+        <% (pay.transactions || []).forEach((t) => { %><div><dt>Payment <%= money(t.amount) %></dt><dd><%= t.razorpayPaymentId %> &middot; <%= fmtDate(t.at, true) %></dd></div><% }) %>
+        <% if (!(pay.transactions || []).length && pay.razorpayPaymentId) { %><div><dt>Payment ID</dt><dd><%= pay.razorpayPaymentId %></dd></div><% } %>
+        <% if (order.payment.paidAt) { %><div><dt>Paid on</dt><dd><%= fmtDate(order.payment.paidAt, true) %></dd></div><% } %>
+      </dl>
+      <% if (order.payment.method === 'cod' && order.payment.status === 'pending' && !['cancelled', 'rejected', 'pending_approval'].includes(order.status)) { %>
+        <form method="post" action="/admin/orders/<%= order._id %>/payment"><%- csrfField %><button class="btn btn-soft btn-block" name="action" value="mark_paid"><i data-lucide="banknote"></i> Mark cash received</button></form>
+      <% } %>
+      <% if (pay.status === 'partially_paid' && !['cancelled', 'rejected'].includes(order.status)) { %>
+        <p class="help">Collect <%= money(balance) %> on <%= order.fulfilment === 'pickup' ? 'pickup' : 'delivery' %> (marking the order delivered also records it), or the customer can pay it online from their order page.</p>
+        <form method="post" action="/admin/orders/<%= order._id %>/payment"><%- csrfField %><button class="btn btn-soft btn-block" name="action" value="mark_paid"><i data-lucide="banknote"></i> Mark balance received</button></form>
+      <% } %>
+      <% if (order.payment.status === 'refund_pending') { %>
+        <% if (pay.amountPaid > 0) { %><p class="help">Amount paid online: <strong><%= money(pay.amountPaid) %></strong></p><% } %>
+        <p class="help">Refund the amount from your Razorpay dashboard, then mark it here.</p>
+        <form method="post" action="/admin/orders/<%= order._id %>/payment"><%- csrfField %><button class="btn btn-soft btn-block" name="action" value="mark_refunded"><i data-lucide="undo-2"></i> Mark refund completed</button></form>
+      <% } %>
+    </div>
+
+    <form method="post" action="/admin/orders/<%= order._id %>/note" class="card">
+      <%- csrfField %>
+      <div class="card-head"><h3>Internal note</h3></div>
+      <textarea class="input" name="adminNote" rows="3" placeholder="Only visible to staff"><%= order.adminNote || '' %></textarea>
+      <button class="btn btn-soft btn-block" type="submit">Save note</button>
+    </form>
+  </div>
+</div>

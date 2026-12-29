@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | <%= site.siteName %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin-assets/css/admin.css">
+</head>
+<body class="auth-body">
+  <div class="auth-wrap">
+    <section class="auth-art">
+      <div class="auth-art-inner">
+        <span class="brand-mark lg"><i data-lucide="cake-slice"></i></span>
+        <h1><%= site.siteName %></h1>
+        <p><%= site.tagline %></p>
+        <svg class="auth-cake" viewBox="0 0 320 260" aria-hidden="true">
+          <ellipse cx="160" cy="236" rx="130" ry="14" fill="#000" opacity=".15"/>
+          <rect x="52" y="150" width="216" height="80" rx="14" fill="#6B3A2A"/>
+          <rect x="52" y="186" width="216" height="10" fill="#FFF3E0"/>
+          <path d="M52 166 Q52 140 78 140 H242 Q268 140 268 166 V178 Q254 198 240 178 Q226 160 212 178 Q198 200 184 178 Q170 160 156 178 Q142 200 128 178 Q114 160 100 178 Q86 198 52 178 Z" fill="#F8BBD0"/>
+          <rect x="88" y="84" width="144" height="60" rx="12" fill="#7A4532"/>
+          <path d="M88 98 Q88 78 108 78 H212 Q232 78 232 98 V106 Q220 122 208 106 Q196 92 184 106 Q172 124 160 106 Q148 92 136 106 Q124 122 112 106 Q100 96 88 106 Z" fill="#FFF8F1"/>
+          <g class="flame"><rect x="156" y="44" width="8" height="36" rx="3" fill="#E9A23B"/><path d="M160 18 q11 14 0 26 q-11 -12 0 -26" fill="#FFB300"/></g>
+          <circle cx="112" cy="72" r="9" fill="#D6336C"/><circle cx="208" cy="72" r="9" fill="#D6336C"/>
+        </svg>
+      </div>
+    </section>
+    <section class="auth-form">
+      <form method="post" action="/admin/login" class="card auth-card">
+        <%- csrfField %>
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in to manage your bakery</p>
+        <% (flash.error || []).forEach((m) => { %><div class="alert alert-err"><%= m %></div><% }) %>
+        <div class="field"><label class="label">Email</label><input class="input" type="email" name="email" required autofocus autocomplete="username"></div>
+        <div class="field"><label class="label">Password</label><input class="input" type="password" name="password" required autocomplete="current-password"></div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in <i data-lucide="arrow-right"></i></button>
+      </form>
+    </section>
+  </div>
+  <script src="/vendor/lucide/lucide.min.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

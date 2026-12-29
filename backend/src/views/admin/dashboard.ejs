@@ -1,0 +1,79 @@
+<% if (!shopOpen) { %>
+  <div class="alert alert-warn"><i data-lucide="store"></i> The shop is currently <strong>not accepting orders</strong>. <% if (can('manager')) { %><a href="/admin/settings/order">Turn it back on</a><% } %></div>
+<% } %>
+
+<section class="greeting">
+  <div>
+    <h2>Hello, <%= admin.name.split(' ')[0] %> <span class="wave">&#128075;</span></h2>
+    <p class="muted">Here is what is happening in your bakery today.</p>
+  </div>
+  <% if (can('manager')) { %><a class="btn btn-primary" href="/admin/orders?tab=new"><i data-lucide="shopping-bag"></i> View new orders</a><% } %>
+</section>
+
+<section class="stats">
+  <div class="stat card"><span class="stat-icon rose"><i data-lucide="indian-rupee"></i></span><div><p>Today's sales</p><strong data-count="<%= stats.today.total %>" data-prefix="Rs. ">Rs. 0</strong><small><%= stats.today.count %> orders</small></div></div>
+  <div class="stat card"><span class="stat-icon caramel"><i data-lucide="trending-up"></i></span><div><p>This month</p><strong data-count="<%= stats.month.total %>" data-prefix="Rs. ">Rs. 0</strong><small><%= stats.month.count %> orders</small></div></div>
+  <a class="stat card" href="/admin/orders?tab=kitchen"><span class="stat-icon choco"><i data-lucide="chef-hat"></i></span><div><p>To prepare</p><strong data-count="<%= stats.toPrepare %>">0</strong><small>placed, confirmed or baking</small></div></a>
+  <a class="stat card <%= stats.awaitingApproval ? 'pulse' : '' %>" href="/admin/orders?tab=approval"><span class="stat-icon mint"><i data-lucide="wand-sparkles"></i></span><div><p>Custom cakes to review</p><strong data-count="<%= stats.awaitingApproval %>">0</strong><small>waiting for your price</small></div></a>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head"><h3>Sales - last 14 days</h3></div>
+    <div class="chart-box"><canvas id="salesChart" data-chart='<%- JSON.stringify(chart).replace(/'/g, "&#39;") %>'></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>Due today</h3><a class="link-btn" href="/admin/orders">All orders</a></div>
+    <% if (!dueToday.length) { %><p class="muted pad">No orders are due today.</p><% } %>
+    <ul class="list">
+      <% dueToday.forEach((o) => { %>
+        <li><a href="/admin/orders/<%= o._id %>">
+          <span><strong><%= o.orderNo %></strong> <% if (o.isUrgent) { %><span class="badge badge-danger">Urgent</span><% } %><small><%= o.customer.name %> &middot; <%= o.fulfilment === 'pickup' ? 'Pickup' : 'Delivery' %> &middot; <%= o.slot.label %></small></span>
+          <span class="badge badge-status s-<%= o.status %>"><%= STATUS_LABELS[o.status] %></span>
+        </a></li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="card table-card">
+    <div class="card-head"><h3>Recent orders</h3></div>
+    <% if (!recent.length) { %><p class="muted pad">No orders yet. They will show up here as soon as customers start ordering.</p><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Order</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+      <% recent.forEach((o) => { %>
+        <tr class="row-link" onclick="location.href='/admin/orders/<%= o._id %>'">
+          <td data-label="Order"><span class="cell-strong"><%= o.orderNo %></span><small class="cell-sub"><%= fmtDate(o.createdAt, true) %></small></td>
+          <td data-label="Customer"><%= o.customer.name %></td>
+          <td data-label="Amount"><%= money(o.charges.total) %></td>
+          <td data-label="Status"><span class="badge badge-status s-<%= o.status %>"><%= STATUS_LABELS[o.status] %></span></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h3>Top sellers this month</h3></div>
+      <% if (!topProducts.length) { %><p class="muted pad">Sales data will appear here.</p><% } %>
+      <ul class="list">
+        <% topProducts.forEach((p, i) => { %><li><div><span><span class="rank"><%= i + 1 %></span> <strong><%= p._id %></strong></span><span class="muted"><%= p.qty %> sold &middot; <%= money(p.revenue) %></span></div></li><% }) %>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Needs attention</h3></div>
+      <ul class="list">
+        <% lowStock.forEach((p) => { %><li><a href="/admin/products/<%= p._id %>/edit"><span><strong><%= p.name %></strong><small><%= p.low.map((v) => `${v.label}: ${v.stock} left`).join(', ') %></small></span><span class="badge badge-warn">Low stock</span></a></li><% }) %>
+        <% if (stats.unreadMessages) { %><li><a href="/admin/messages"><span><strong><%= stats.unreadMessages %> unread message<%= stats.unreadMessages > 1 ? 's' : '' %></strong></span><i data-lucide="chevron-right"></i></a></li><% } %>
+        <% if (stats.pendingReviews) { %><li><a href="/admin/reviews"><span><strong><%= stats.pendingReviews %> review<%= stats.pendingReviews > 1 ? 's' : '' %> to approve</strong></span><i data-lucide="chevron-right"></i></a></li><% } %>
+        <% if (!lowStock.length && !stats.unreadMessages && !stats.pendingReviews) { %><li><div><span class="muted">All good - nothing needs your attention.</span></div></li><% } %>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script src="/vendor/chart/chart.umd.min.js"></script>
